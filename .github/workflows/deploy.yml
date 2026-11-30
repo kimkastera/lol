@@ -19,14 +19,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: 고도 웹 엔진 받아서 조립
-        run: python3 .github/build.py
-        env:
-          GAME_TITLE: ${{ github.event.repository.name }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: empty
 
   deploy:
     needs: build
