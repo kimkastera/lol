@@ -14,7 +14,7 @@
   "type": "module",
   "private": true,
   "engines": {
-    "node": ">=20"
+    "node": "22.x"
   },
   "devDependencies": {
     "@fontsource/black-han-sans": "^5.3.1",
