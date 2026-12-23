@@ -30,10 +30,18 @@ function drawPick() { $$('[data-cs]').forEach(p => { p.replaceChildren(...CHARS.
 let ws = null, local = null, room = null, token = '', retry = 0, rtt = 80, wantBack = false;
 const makeToken = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
 function send(m) { if (local) { local.r.msg(local.p, m); return; } if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
-function connect(first) { return new Promise((ok, no) => { if (ws && ws.readyState === 1) return ok(); if (!/^http/.test(location.protocol)) return no(); let w; try { w = new WebSocket(location.origin.replace(/^http/, 'ws') + '/ws'); } catch { return no(); } w.binaryType = 'arraybuffer'; const to = setTimeout(() => { w.close(); no(); }, 9000); w.onopen = () => { clearTimeout(to); ws = w; ok(); }; w.onerror = () => { clearTimeout(to); no(); }; w.onmessage = e => recv(e.data); w.onclose = () => { if (ws === w) { ws = null; if (room && !local) lost(); } }; }); }
+// 페이지는 정적 호스팅, 대전 서버는 따로. 서버가 자고 있으면 깨운다
+const SRV = window.__srv || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? location.origin : 'https://nallyeo.onrender.com');
+let awake = false, waking = null; const netMsg = t => { $('#net').textContent = t; };
+function wake() {
+  if (awake) return Promise.resolve(true); if (waking) return waking; const t0 = Date.now(), iv = setInterval(() => { const s = (Date.now() - t0) / 1000 | 0; if (s >= 2) netMsg(`대전 서버 깨우는 중 ${s}초 (보통 1분 안에 돼)`); }, 500);
+  waking = (async () => { while (!awake && Date.now() - t0 < 150000) { const c = new AbortController(), k = setTimeout(() => c.abort(), 20000); try { const r = await fetch(SRV + '/health', { cache: 'no-store', signal: c.signal }); if (r.ok && (await r.text()) === 'ok') awake = true; } catch { } clearTimeout(k); if (!awake) await new Promise(r => setTimeout(r, 1500)); } clearInterval(iv); netMsg(awake ? '' : '대전 서버에 연결이 안 돼. 혼자 하기는 바로 할 수 있어'); waking = null; return awake; })(); return waking;
+}
+let joining = false;
+function connect(first) { return new Promise((ok, no) => { if (ws && ws.readyState === 1) return ok(); let w; try { w = new WebSocket(SRV.replace(/^http/, 'ws') + '/ws'); } catch { return no(); } w.binaryType = 'arraybuffer'; const to = setTimeout(() => { w.close(); no(); }, 9000); w.onopen = () => { clearTimeout(to); ws = w; ok(); }; w.onerror = () => { clearTimeout(to); no(); }; w.onmessage = e => recv(e.data); w.onclose = () => { if (ws === w) { ws = null; if (room && !local) lost(); } }; }); }
 async function lost() { const code = room.code; $('#msg').textContent = '연결이 끊겨서 다시 붙는 중'; $('#msg').style.display = 'block'; for (let i = 0; i < 8; i++) { await new Promise(r => setTimeout(r, 600 + i * 500)); if (!room || local) return; try { await connect(); send({ t: 'back', code, token }); $('#msg').style.display = 'none'; return; } catch { } } room = null; endGame(); show('title'); $('#msg').style.display = 'none'; toast('서버랑 연결이 끊겼어'); }
 setInterval(() => { if (ws && ws.readyState === 1) send({ t: 'ping', n: performance.now() }); }, 2000);
-async function enter(m) { const n = $('#name').value.trim(); if (!n) { $('#name').focus(); toast('닉네임부터 적어줘'); return; } myName = n; store.set('name', n); toast('접속 중'); try { await connect(); } catch { toast('서버에 못 붙었어. 혼자 하기는 바로 할 수 있어'); return; } token = makeToken(); send({ ...m, name: n, c: myChar, token }); }
+async function enter(m) { const n = $('#name').value.trim(); if (!n) { $('#name').focus(); toast('닉네임부터 적어줘'); return; } myName = n; store.set('name', n); if (joining) return toast('서버가 깨어나면 바로 들어갈게'); joining = true; toast(ws ? '접속 중' : '서버 연결 중. 준비되면 바로 들어갈게'); let up = !!ws; try { if (!up) { awake = false; if (await wake() && !local && !room) { await connect(); up = true; } } } catch { awake = false; } joining = false; if (local || room) return; if (!up) { toast('서버에 못 붙었어. 혼자 하기는 바로 할 수 있어'); return; } token = makeToken(); send({ ...m, name: n, c: myChar, token }); }
 function solo() { const r = new Room('혼자', { local: true }); r.cfg.fill = 5; const p = r.add($('#name').value.trim() || '나', myChar, 'me', d => { const f = () => recv(d instanceof ArrayBuffer ? d : d); f(); }); local = { r, p, acc: 0 }; r.sync(); }
 function recv(d) {
   if (d instanceof ArrayBuffer) return onSnap(d); const m = JSON.parse(d);
@@ -169,5 +177,5 @@ function step(dt) {
   }
   fx.update(G && G.over && G.overT < 1.5 ? fd * .4 : fd, cam); if (comp) comp.render(); else R.render(scene, cam);
 }
-function boot() { if (location.hash === '#t') window.__t = { get G() { return G; }, step, act, opt, setQ, cam, scene, R, solo, get local() { return local; }, setStage }; setQ(); applyOpt(); $('#name').value = myName; $('#name').addEventListener('change', e => store.set('name', e.target.value.trim())); drawPick(); drawRec(); show('title'); requestAnimationFrame(frame); }
-document.fonts.load('20px BHS', '날').catch(() => { }).finally(boot);
+function boot() { if (location.hash === '#t') window.__t = { get G() { return G; }, step, act, opt, setQ, cam, scene, R, solo, get local() { return local; }, setStage }; setQ(); applyOpt(); $('#name').value = myName; $('#name').addEventListener('change', e => store.set('name', e.target.value.trim())); drawPick(); drawRec(); show('title'); requestAnimationFrame(frame); window.__ready?.(); wake(); }
+Promise.race([document.fonts.load('20px BHS', '날').catch(() => { }), new Promise(r => setTimeout(r, 2000))]).then(boot);

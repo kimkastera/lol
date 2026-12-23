@@ -11,6 +11,8 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 button,input,select{font:inherit;color:inherit;border:0;background:none;outline:0}button{cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 .scr{position:fixed;inset:0;display:none;padding:max(1.4rem,env(safe-area-inset-top)) max(2.2rem,env(safe-area-inset-right)) max(1.4rem,env(safe-area-inset-bottom)) max(2.2rem,env(safe-area-inset-left))}.scr.on{display:flex}
+#ld{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:2rem;font-size:1.6rem;font-weight:700;background:var(--ink);z-index:40}
+#net{font-size:1.05rem;font-weight:700;background:rgba(21,23,28,.86);border-radius:.4rem;padding:.5rem .9rem;align-self:flex-start}#net:empty{display:none}
 /* 첫 화면 */
 #title{flex-direction:column;justify-content:space-between}
 #logo{font-size:7.4rem;line-height:.86;color:var(--y);-webkit-text-stroke:.09rem var(--ink);paint-order:stroke;text-shadow:.32rem .36rem 0 var(--ink);transform:rotate(-4deg);transform-origin:0 60%;margin-top:1.6rem}
@@ -59,10 +61,11 @@ input[type=range]{flex:1;accent-color:var(--y);height:2.4rem}
 #help td{font-size:1.1rem;padding:.35rem .5rem;text-align:left;width:auto;font-family:inherit;font-weight:500}#help td:first-child{font-family:BHS;color:var(--y);font-size:1.25rem;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){.tb.rdy{animation:none}}
 </style></head><body>
-<canvas id="c"></canvas>
+<canvas id="c"></canvas><div id="ld" role="status">불러오는 중</div>
+<script>(function(){var ok=0;window.__ready=function(){ok=1;var e=document.getElementById('ld');if(e)e.remove()};window.__fail=function(m){if(ok)return;var e=document.getElementById('ld');if(e)e.textContent=m};addEventListener('error',function(e){__fail(/webgl/i.test(e.message||'')?'이 브라우저에서 3D가 꺼져 있어. 크롬으로 열거나 크롬을 업데이트해줘':'게임을 못 켰어. 크롬 최신 버전으로 열어줘 ('+(e.message||'오류')+')')});addEventListener('unhandledrejection',function(e){var m=String(e.reason&&e.reason.message||e.reason);__fail(/webgl/i.test(m)?'이 브라우저에서 3D가 꺼져 있어. 크롬으로 열거나 크롬을 업데이트해줘':'게임을 못 켰어. 크롬 최신 버전으로 열어줘 ('+m+')')})})()</script>
 <div class="scr" id="title"><h1 id="logo" class="h">날려버려!<small>온라인</small></h1>
  <div id="topR"><button class="btn k s" data-a="help">조작법</button><button class="btn k s" data-a="set">설정</button><button class="btn k s" data-a="full">전체화면</button></div>
- <div class="col"><div id="rec"></div><input class="inp" id="name" maxlength="8" placeholder="닉네임 (8자까지)" autocomplete="off" aria-label="닉네임"><button class="btn y" data-a="quick">빠른 시작</button><div class="row"><button class="btn" data-a="create">방 만들기</button><button class="btn" data-a="askjoin">코드 입력</button></div><button class="btn k s" data-a="solo">혼자 하기 (인터넷 없이 봇전)</button></div>
+ <div class="col"><div id="rec"></div><div id="net" role="status"></div><input class="inp" id="name" maxlength="8" placeholder="닉네임 (8자까지)" autocomplete="off" aria-label="닉네임"><button class="btn y" data-a="quick">빠른 시작</button><div class="row"><button class="btn" data-a="create">방 만들기</button><button class="btn" data-a="askjoin">코드 입력</button></div><button class="btn k s" data-a="solo">혼자 하기 (인터넷 없이 봇전)</button></div>
  <div id="pick" class="panel"><div class="cs" data-cs></div><div id="cinfo"></div></div></div>
 <div class="scr" id="room"><div id="rl" class="panel"><div><div style="font-size:1.05rem;color:#b5b7bf" id="codeL">방 코드</div><div id="code" class="h"></div></div><div id="pl"></div><button class="btn k s" data-a="leave" style="margin-top:auto">나가기</button></div>
  <div class="panel" style="width:27.5rem"><div class="cs" data-cs></div><div id="cfg"></div><button class="btn y" data-a="start" style="width:100%" id="stBtn">시작</button></div></div>

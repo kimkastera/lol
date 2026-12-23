@@ -4,7 +4,7 @@ const html = fs.readFileSync(new URL('./public/index.html', import.meta.url)), g
 const rooms = new Map(), MAX_ROOMS = 5;
 const srv = http.createServer((q, s) => {
   const path = q.url.split('?')[0];
-  if (path === '/health') { s.writeHead(200, { 'content-type': 'text/plain' }); return s.end('ok'); }
+  if (path === '/health') { s.writeHead(200, { 'content-type': 'text/plain', 'access-control-allow-origin': '*', 'cache-control': 'no-store' }); return s.end('ok'); }
   if (path !== '/' && path !== '/index.html') { s.writeHead(404); return s.end(); }
   if (q.headers['if-none-match'] === etag) { s.writeHead(304); return s.end(); }
   const g = /gzip/.test(q.headers['accept-encoding'] || ''), h = { 'content-type': 'text/html; charset=utf-8', etag, 'cache-control': 'no-cache', vary: 'accept-encoding' }; if (g) h['content-encoding'] = 'gzip';
